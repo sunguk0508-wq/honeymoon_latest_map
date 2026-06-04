@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>신혼여행 최적 일정 지도 | 밴프 + 뉴욕</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <style>
+    :root{
+      --bg:#f5f1eb; --ink:#243447; --muted:#637383; --card:#fffefa; --line:#e6dfd3;
+      --banff:#2f855a; --nyc:#365b9d; --hotel:#7b3f98; --food:#c05621; --spot:#2f855a; --airport:#c53030; --optional:#718096;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.45}
+    .wrap{max-width:1520px;margin:0 auto;padding:28px}
+    .hero{background:linear-gradient(135deg,#fffefa 0%,#ffffff 55%,#edf6ff 100%);border:1px solid var(--line);border-radius:28px;padding:28px 32px;box-shadow:0 12px 32px rgba(35,52,71,.08);margin-bottom:18px;position:relative;overflow:hidden}
+    .hero:after{content:"";position:absolute;right:-60px;top:-70px;width:240px;height:240px;border-radius:50%;background:rgba(54,91,157,.08)}
+    h1{font-size:34px;margin:0 0 8px;letter-spacing:-.04em}
+    .subtitle{font-size:16px;color:var(--muted);margin:0 0 14px}
+    .chips{display:flex;flex-wrap:wrap;gap:9px;margin-top:12px}
+    .chip{border-radius:999px;padding:8px 12px;background:#eef6ff;color:#244d83;font-size:13px;font-weight:700;border:1px solid #dbeaff}
+    .grid{display:grid;gap:18px}
+    .top-grid{grid-template-columns:1fr 1fr}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 12px 32px rgba(35,52,71,.08);overflow:hidden}
+    .card-head{padding:17px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .card-head h2{font-size:21px;margin:0;letter-spacing:-.03em}
+    .mini{font-size:12px;color:var(--muted)}
+    .map{height:560px;background:#e9f3f8}
+    .controls{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+    button.daybtn{border:1px solid #d9d0c1;background:#fffefa;color:#34475c;padding:9px 12px;border-radius:999px;font-weight:700;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.04)}
+    button.daybtn.active{background:#243447;color:white;border-color:#243447}
+    .summary-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+    .summary{padding:18px 20px}
+    .summary h3{margin:0 0 10px;font-size:17px;color:#1f3f66}
+    .summary p,.summary li{font-size:14px;color:#536474;margin:5px 0}
+    .summary ul{padding-left:18px;margin:0}
+    .pill{display:inline-block;border-radius:999px;padding:4px 9px;font-size:12px;font-weight:700;margin-right:6px}
+    .pill.hotel{background:#f3e8ff;color:#6b2c85}.pill.food{background:#fff0e6;color:#9c4221}.pill.spot{background:#e8f7ef;color:#276749}.pill.airport{background:#ffe8e8;color:#9b2c2c}.pill.optional{background:#edf2f7;color:#4a5568}
+    .itinerary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .day-card{border:1px solid var(--line);border-radius:20px;background:#fffefa;padding:16px;transition:.2s;min-height:260px}
+    .day-card.active{outline:3px solid rgba(36,52,71,.18);transform:translateY(-2px);box-shadow:0 12px 28px rgba(35,52,71,.10)}
+    .day-card h3{margin:0 0 4px;font-size:17px;color:#1f3f66;letter-spacing:-.03em}
+    .day-card .stay{font-size:13px;color:#7b3f98;font-weight:700;margin-bottom:10px}
+    .timeline{margin:0;padding:0;list-style:none}
+    .timeline li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:8px 0;border-bottom:1px dashed #e6dfd3;font-size:14px;color:#46586a}
+    .timeline li:last-child{border-bottom:0}
+    .time{font-weight:800;color:#243447}
+    .section-title{font-size:24px;margin:28px 0 12px;letter-spacing:-.04em}
+    table{width:100%;border-collapse:separate;border-spacing:0;overflow:hidden;border-radius:18px;border:1px solid var(--line);background:#fffefa}
+    th,td{padding:12px 13px;border-bottom:1px solid var(--line);font-size:14px;text-align:left;vertical-align:top}
+    th{background:#f9f5ee;color:#33475b;font-weight:800}
+    tr:last-child td{border-bottom:0}
+    a{color:#244d83;text-decoration:none;font-weight:700}
+    a:hover{text-decoration:underline}
+    .legend{display:flex;flex-wrap:wrap;gap:10px;padding:12px 18px 16px;border-top:1px solid var(--line);font-size:13px;color:#536474}
+    .dot{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:6px}
+    .marker{border-radius:999px;border:2px solid white;color:white;font-weight:900;font-size:11px;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 8px rgba(0,0,0,.25);width:27px;height:27px}
+    .marker.hotel{background:var(--hotel)}.marker.food{background:var(--food)}.marker.spot{background:var(--spot)}.marker.airport{background:var(--airport)}.marker.optional{background:var(--optional)}
+    .leaflet-popup-content{font-family:Arial,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13px;line-height:1.45;min-width:220px}
+    .popup-title{font-weight:900;color:#1f3f66;font-size:15px;margin-bottom:4px}.popup-type{font-size:12px;color:#718096;margin-bottom:8px}.popup-time{font-weight:800;color:#243447}
+    .note{background:#fff8e6;border:1px solid #f3dfad;border-radius:18px;padding:14px 16px;color:#6b531d;font-size:14px;margin-top:14px}
+    .footer{color:#7a8794;font-size:12px;margin:18px 0 4px}
+    @media(max-width:1180px){.top-grid,.summary-grid{grid-template-columns:1fr}.itinerary{grid-template-columns:1fr}.map{height:420px}.wrap{padding:16px}h1{font-size:28px}}
+    @media print{.controls{display:none}.map{height:410px}.wrap{padding:10px}.card{box-shadow:none}.day-card{break-inside:avoid}.hero{box-shadow:none}}
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>신혼여행 최적 일정 지도</h1>
+    <p class="subtitle">밴프 5박 + 뉴욕 6박 | 9/14 부산 출발 → 9/25 뉴욕 JFK 출국</p>
+    <div class="chips">
+      <span class="chip">숙소 최적안: 밴프 3박 + 레이크루이스 1박 + 캘거리 공항 1박</span>
+      <span class="chip">뉴욕 최적안: 1 Hotel Central Park 6박</span>
+      <span class="chip">매일 센트럴파크 러닝</span>
+      <span class="chip">Jing Fong · Oyster Bar · Gallagher’s 반영</span>
+      <span class="chip">나이아가라 제외 권장</span>
+      <span class="chip">보스턴은 선택 일정</span>
+    </div>
+  </section>
+
+  <section class="summary-grid">
+    <div class="card summary">
+      <h3>제 기준 최적 숙소</h3>
+      <ul>
+        <li><b>9/14-9/16:</b> Fairmont Banff Springs 3박</li>
+        <li><b>9/17:</b> Fairmont Chateau Lake Louise 1박</li>
+        <li><b>9/18:</b> Calgary Airport Marriott In-Terminal 1박</li>
+        <li><b>9/19-9/24:</b> 1 Hotel Central Park 6박</li>
+      </ul>
+    </div>
+    <div class="card summary">
+      <h3>식사 핵심 예약</h3>
+      <ul>
+        <li><b>밴프:</b> The Bison, Sky Bistro, Fairview Bar & Restaurant</li>
+        <li><b>뉴욕:</b> Jing Fong, Grand Central Oyster Bar, Cecconi’s DUMBO, Gallagher’s, Blue Note</li>
+        <li>신혼여행 느낌은 <b>Sky Bistro / Fairview / Grand Central Oyster Bar / Gallagher’s / Blue Note</b>를 가장 우선 추천</li>
+      </ul>
+    </div>
+    <div class="card summary">
+      <h3>동선 원칙</h3>
+      <ul>
+        <li>밴프는 자연 일정 후 <b>숙소에서 쉬는 시간</b>을 확보</li>
+        <li>뉴욕은 숙소 이동 없이 <b>미드타운 거점</b>으로 고정</li>
+        <li>Boston/Niagara는 지도에 표시만 하고, 메인 일정에서는 제외</li>
+      </ul>
+    </div>
+  </section>
+
+  <div class="controls" id="dayControls"></div>
+
+  <section class="grid top-grid">
+    <div class="card">
+      <div class="card-head"><h2>캐나다 · 밴프 / 레이크루이스</h2><span class="mini">날짜 버튼을 누르면 해당 날짜만 표시됩니다</span></div>
+      <div id="banffMap" class="map"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--airport)"></span>공항</span>
+        <span><span class="dot" style="background:var(--hotel)"></span>숙소</span>
+        <span><span class="dot" style="background:var(--spot)"></span>관광지</span>
+        <span><span class="dot" style="background:var(--food)"></span>식사</span>
+        <span><span class="dot" style="background:var(--optional)"></span>선택/비추천</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2>미국 · 뉴욕 / 근교</h2><span class="mini">실선: 추천 동선 · 점선: 선택 동선</span></div>
+      <div id="nycMap" class="map"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:var(--airport)"></span>공항</span>
+        <span><span class="dot" style="background:var(--hotel)"></span>숙소</span>
+        <span><span class="dot" style="background:var(--spot)"></span>관광지</span>
+        <span><span class="dot" style="background:var(--food)"></span>식사</span>
+        <span><span class="dot" style="background:var(--optional)"></span>선택/비추천</span>
+      </div>
+    </div>
+  </section>
+
+  <h2 class="section-title">날짜별 시간순 추천 일정</h2>
+  <section class="itinerary" id="itineraryCards"></section>
+
+  <h2 class="section-title">숙소 / 식사 추천 리스트</h2>
+  <div class="card" style="padding:18px;">
+    <table>
+      <thead><tr><th>구분</th><th>추천 장소</th><th>왜 추천하는지</th><th>추천 사용일</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill hotel">숙소</span></td><td><a href="https://www.fairmont.com/en/hotels/banff/fairmont-banff-springs.html" target="_blank">Fairmont Banff Springs</a></td><td>밴프의 성 같은 호텔. 첫 3박을 여기로 잡으면 신혼여행 분위기가 바로 살아납니다.</td><td>9/14-9/16</td></tr>
+        <tr><td><span class="pill hotel">숙소</span></td><td><a href="https://www.fairmont.com/en/hotels/lake-louise/fairmont-chateau-lake-louise.html" target="_blank">Fairmont Chateau Lake Louise</a></td><td>레이크루이스 뷰 자체가 목적지. 1박만 넣어도 여행의 하이라이트가 됩니다.</td><td>9/17</td></tr>
+        <tr><td><span class="pill hotel">숙소</span></td><td><a href="https://www.marriott.com/en-us/hotels/yycxa-calgary-airport-marriott-in-terminal-hotel/overview/" target="_blank">Calgary Airport Marriott In-Terminal</a></td><td>9/19 새벽 비행 대응용. 마지막 날 밴프에서 무리해서 이동하지 않게 해줍니다.</td><td>9/18</td></tr>
+        <tr><td><span class="pill hotel">숙소</span></td><td><a href="https://www.1hotels.com/central-park" target="_blank">1 Hotel Central Park</a></td><td>센트럴파크 러닝, 미드타운 관광, 브로드웨이 접근성의 균형이 가장 좋습니다.</td><td>9/19-9/24</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://www.thebison.ca/" target="_blank">The Bison</a></td><td>밴프 첫 제대로 된 저녁. 지역 식재료/캐나다식 분위기용.</td><td>9/15 저녁</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://www.banffjaspercollection.com/dining/sky-bistro/" target="_blank">Sky Bistro</a></td><td>곤돌라와 묶어서 ‘전망 좋은 저녁’으로 쓰기 좋습니다.</td><td>9/16 저녁</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://www.chateau-lake-louise.com/dine/fairview-bar-restaurant/" target="_blank">Fairview Bar & Restaurant</a></td><td>레이크루이스 숙박일의 메인 디너. 특별한 날 분위기용.</td><td>9/17 저녁</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://sadelles.com/new-york" target="_blank">Sadelle’s</a></td><td>뉴욕식 브런치/베이글 감성. SoHo 일정과 묶기 좋습니다.</td><td>9/23 브런치</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://jingfongny.com/" target="_blank">Jing Fong</a></td><td>차이나타운 딤섬/중식. 월스트리트 → 차이나타운 → DUMBO 동선에 가장 자연스럽게 들어갑니다.</td><td>9/21 점심</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://grandcentralterminal.com/shop/oyster-bar-restaurant/" target="_blank">Grand Central Oyster Bar</a></td><td>그랜드센트럴 내부의 클래식 해산물 레스토랑. Midtown 일정 중 점심으로 넣기 좋습니다.</td><td>9/20 점심</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://www.cecconisrestaurants.com/dumbo/" target="_blank">Cecconi’s DUMBO</a></td><td>브루클린 브릿지/맨해튼 스카이라인 후 저녁 분위기가 좋습니다.</td><td>9/21 저녁</td></tr>
+        <tr><td><span class="pill food">식사</span></td><td><a href="https://www.gallaghersnysteakhouse.com/location/gallaghers-nyc/" target="_blank">Gallagher’s Steakhouse NYC</a></td><td>타임스퀘어/브로드웨이 근처의 클래식 스테이크하우스. 마지막 밤 메인 디너로 반영.</td><td>9/24 저녁</td></tr>
+        <tr><td><span class="pill food">재즈</span></td><td><a href="https://www.bluenotejazz.com/nyc/" target="_blank">Blue Note New York</a></td><td>재즈바 일정은 여행 중반~후반 밤에 넣는 게 피로 관리상 좋습니다.</td><td>9/23 밤</td></tr>
+      </tbody>
+    </table>
+    <div class="note">예약 팁: 레이크루이스/모레인레이크 셔틀, Columbia Icefield, Sky Bistro, Fairview, Grand Central Oyster Bar, Lion King, Gallagher’s, Blue Note는 출국 전 예약 우선순위가 높습니다. 실제 운영시간·휴무·예약 가능 여부는 예약 시점에 다시 확인하세요.</div>
+  </div>
+
+  <p class="footer">Map data © OpenStreetMap contributors · Leaflet 기반 인터랙티브 지도 · 일정은 신혼여행 피로도와 동선 효율을 기준으로 재구성했습니다.</p>
+</div>
+
+<script>
+const DAYS = ['전체','9/14','9/15','9/16','9/17','9/18','9/19','9/20','9/21','9/22','9/23','9/24','9/25'];
+const TYPE_LABEL = {airport:'공항',hotel:'숙소',spot:'관광지',food:'식사',optional:'선택/비추천'};
+const TYPE_CLASS = {airport:'airport',hotel:'hotel',spot:'spot',food:'food',optional:'optional'};
+const TYPE_COLOR = {airport:'#c53030',hotel:'#7b3f98',spot:'#2f855a',food:'#c05621',optional:'#718096'};
+
+const points = [
+  // Canada
+  {map:'banff', id:'yyc', n:'1', type:'airport', dates:['9/14','9/18','9/19'], time:'9/14 16:15 / 9/19 06:45', name:'캘거리 국제공항 YYC', lat:51.1315, lng:-114.0106, note:'도착·출발 거점. 9/18은 공항 호텔로 이동.', url:'https://www.yyc.com/'},
+  {map:'banff', id:'banffsprings', n:'H', type:'hotel', dates:['9/14','9/15','9/16'], time:'9/14-9/16', name:'Fairmont Banff Springs', lat:51.1672, lng:-115.5618, note:'밴프 3박 메인 숙소. 신혼여행 분위기 최상.', url:'https://www.fairmont.com/en/hotels/banff/fairmont-banff-springs.html'},
+  {map:'banff', id:'banff', n:'B', type:'spot', dates:['9/14','9/15','9/16','9/18'], time:'거점', name:'밴프 다운타운', lat:51.1784, lng:-115.5708, note:'식사·카페·가벼운 산책 거점.'},
+  {map:'banff', id:'louise', n:'2', type:'spot', dates:['9/15','9/17','9/18'], time:'9/15 오전 / 9/18 아침', name:'레이크루이스', lat:51.4254, lng:-116.1773, note:'호수·카약·페어몬트 뷰 핵심.', url:'https://parks.canada.ca/pn-np/ab/banff/visit/les10-top10/louise'},
+  {map:'banff', id:'moraine', n:'3', type:'spot', dates:['9/15'], time:'9/15 오후', name:'모레인레이크', lat:51.3217, lng:-116.1860, note:'셔틀 예약 필수. 개인차량 접근 제한.', url:'https://parks.canada.ca/pn-np/ab/banff/visit/parkbus/louise'},
+  {map:'banff', id:'chateau', n:'H', type:'hotel', dates:['9/15','9/17','9/18'], time:'9/17 1박', name:'Fairmont Chateau Lake Louise', lat:51.4165, lng:-116.2123, note:'레이크루이스 1박. 9/17 저녁과 9/18 아침을 여기서.', url:'https://www.fairmont.com/en/hotels/lake-louise/fairmont-chateau-lake-louise.html'},
+  {map:'banff', id:'bison', n:'F', type:'food', dates:['9/15'], time:'9/15 19:00', name:'The Bison', lat:51.1768, lng:-115.5717, note:'밴프 첫 메인 디너. 지역·계절 식재료 콘셉트.', url:'https://www.thebison.ca/'},
+  {map:'banff', id:'johnston', n:'4', type:'spot', dates:['9/16'], time:'9/16 오전', name:'Johnston Canyon', lat:51.2455, lng:-115.8399, note:'전날 호수 일정 후 가볍게 걷기 좋은 코스.'},
+  {map:'banff', id:'gondola', n:'5', type:'spot', dates:['9/16'], time:'9/16 16:00', name:'Banff Gondola', lat:51.1487, lng:-115.5553, note:'Sulphur Mountain 전망. Sky Bistro와 묶기 좋음.', url:'https://www.banffjaspercollection.com/attractions/banff-gondola/'},
+  {map:'banff', id:'skybistro', n:'F', type:'food', dates:['9/16'], time:'9/16 18:00', name:'Sky Bistro', lat:51.1497, lng:-115.5559, note:'곤돌라 정상 전망 디너.', url:'https://www.banffjaspercollection.com/dining/sky-bistro/'},
+  {map:'banff', id:'hotspring', n:'6', type:'spot', dates:['9/16'], time:'9/16 20:30', name:'Banff Upper Hot Springs', lat:51.1510, lng:-115.5454, note:'저녁 온천으로 회복.'},
+  {map:'banff', id:'bow', n:'7', type:'spot', dates:['9/17'], time:'9/17 오전', name:'Bow Lake / Peyto Lake', lat:51.7173, lng:-116.5151, note:'아이스필드 파크웨이 중간 전망 포인트.'},
+  {map:'banff', id:'icefield', n:'8', type:'spot', dates:['9/17'], time:'9/17 13:00', name:'Columbia Icefield Adventure', lat:52.2203, lng:-117.2247, note:'Ice Explorer + Skywalk. 예약 권장.', url:'https://www.banffjaspercollection.com/attractions/columbia-icefield-adventure/'},
+  {map:'banff', id:'fairview', n:'F', type:'food', dates:['9/17'], time:'9/17 19:30', name:'Fairview Bar & Restaurant', lat:51.4164, lng:-116.2125, note:'레이크루이스 1박의 하이라이트 디너.', url:'https://www.chateau-lake-louise.com/dine/fairview-bar-restaurant/'},
+  {map:'banff', id:'canmore', n:'9', type:'spot', dates:['9/18'], time:'9/18 점심', name:'Canmore', lat:51.0890, lng:-115.3590, note:'캘거리 가는 길에 점심/카페로 가볍게.'},
+  {map:'banff', id:'marriott', n:'H', type:'hotel', dates:['9/18'], time:'9/18 1박', name:'Calgary Airport Marriott In-Terminal', lat:51.1220, lng:-114.0135, note:'다음날 06:45 비행 대비 최적.', url:'https://www.marriott.com/en-us/hotels/yycxa-calgary-airport-marriott-in-terminal-hotel/overview/'},
+  {map:'banff', id:'jasper', n:'?', type:'optional', dates:['전체'], time:'선택', name:'Jasper', lat:52.8737, lng:-118.0814, note:'이번 일정에서는 깊게 진입하지 않고 지도 참고용으로만 표시.'},
+
+  // NYC
+  {map:'nyc', id:'ewr', n:'1', type:'airport', dates:['9/19'], time:'9/19 13:23', name:'뉴왁 EWR', lat:40.6895, lng:-74.1745, note:'뉴욕 도착 공항.'},
+  {map:'nyc', id:'onehotel', n:'H', type:'hotel', dates:['9/19','9/20','9/21','9/22','9/23','9/24','9/25'], time:'9/19-9/24 6박', name:'1 Hotel Central Park', lat:40.7647, lng:-73.9764, note:'제 기준 뉴욕 최적 숙소. 센트럴파크 러닝 + 미드타운 접근 균형.', url:'https://www.1hotels.com/central-park'},
+  {map:'nyc', id:'ritz', n:'ALT', type:'hotel', dates:['전체'], time:'대안', name:'Ritz-Carlton New York, Central Park', lat:40.7655, lng:-73.9750, note:'예산 무제한이면 가장 클래식한 럭셔리 대안.', url:'https://www.ritzcarlton.com/en/hotels/nyccp-the-ritz-carlton-new-york-central-park/overview/'},
+  {map:'nyc', id:'centralpark', n:'R', type:'spot', dates:['9/20','9/21','9/22','9/23','9/24'], time:'매일 아침', name:'센트럴파크 러닝', lat:40.7812, lng:-73.9665, note:'매일 30~45분 짧게. 무리하면 관광 체력 떨어짐.'},
+  {map:'nyc', id:'times', n:'2', type:'spot', dates:['9/19','9/22'], time:'9/19 저녁 / 9/22 밤', name:'타임스퀘어', lat:40.7580, lng:-73.9855, note:'도착일 가볍게, 라이언킹 후 한 번 더.'},
+  {map:'nyc', id:'amnh', n:'3', type:'spot', dates:['9/20'], time:'9/20 10:30', name:'자연사박물관 AMNH', lat:40.7813, lng:-73.9739, note:'센트럴파크 러닝 후 가기 좋은 동선.'},
+  {map:'nyc', id:'moma', n:'4', type:'spot', dates:['9/20','9/24'], time:'9/20 오후 또는 9/24', name:'MoMA 현대미술관', lat:40.7614, lng:-73.9776, note:'미드타운 숙소 기준 매우 편함.'},
+  {map:'nyc', id:'oysterbar', n:'F', type:'food', dates:['9/20'], time:'9/20 13:00', name:'Grand Central Oyster Bar', lat:40.7527, lng:-73.9772, note:'Grand Central Terminal 내부 클래식 해산물 점심. 89 E 42nd Street.', url:'https://grandcentralterminal.com/shop/oyster-bar-restaurant/'},
+  {map:'nyc', id:'toprock', n:'5', type:'spot', dates:['9/20'], time:'9/20 18:30', name:'Top of the Rock', lat:40.7591, lng:-73.9794, note:'노을 시간 추천. SUMMIT보다 클래식한 뉴욕뷰.', url:'https://www.rockefellercenter.com/tickets/top-of-the-rock-observation-deck'},
+  {map:'nyc', id:'summit', n:'ALT', type:'optional', dates:['전체'], time:'대안', name:'SUMMIT One Vanderbilt', lat:40.7527, lng:-73.9772, note:'사진/체험형 전망대. Top of the Rock 대신 선택.', url:'https://summitov.com/'},
+  {map:'nyc', id:'wall', n:'6', type:'spot', dates:['9/21'], time:'9/21 10:30', name:'월스트리트', lat:40.7064, lng:-74.0094, note:'다운타운 산책 시작점.'},
+  {map:'nyc', id:'chinatown', n:'7', type:'spot', dates:['9/21'], time:'9/21 12:30', name:'차이나타운', lat:40.7158, lng:-73.9970, note:'Jing Fong 점심과 묶기.'},
+  {map:'nyc', id:'jingfong', n:'F', type:'food', dates:['9/21'], time:'9/21 12:30', name:'Jing Fong', lat:40.7194, lng:-73.9976, note:'차이나타운 딤섬/중식 점심. 202 Centre Street.', url:'https://jingfongny.com/'},
+  {map:'nyc', id:'dumbo', n:'8', type:'spot', dates:['9/21'], time:'9/21 15:30', name:'DUMBO / Brooklyn Bridge', lat:40.7033, lng:-73.9881, note:'스냅촬영 최우선 후보.'},
+  {map:'nyc', id:'cecconi', n:'F', type:'food', dates:['9/21'], time:'9/21 18:30', name:'Cecconi’s DUMBO', lat:40.7030, lng:-73.9910, note:'브루클린 스카이라인 감성 디너.', url:'https://www.cecconisrestaurants.com/dumbo/'},
+  {map:'nyc', id:'lionking', n:'9', type:'spot', dates:['9/22'], time:'9/22 19:00', name:'The Lion King / Minskoff Theatre', lat:40.7585, lng:-73.9857, note:'뮤지컬 날은 낮 일정을 가볍게.', url:'https://lionking.com/tickets/'},
+  {map:'nyc', id:'sadelles', n:'F', type:'food', dates:['9/23'], time:'9/23 10:30', name:'Sadelle’s', lat:40.7263, lng:-74.0002, note:'뉴욕식 브런치/베이글.', url:'https://sadelles.com/new-york'},
+  {map:'nyc', id:'soho', n:'10', type:'spot', dates:['9/23'], time:'9/23 12:00', name:'SoHo', lat:40.7240, lng:-74.0000, note:'쇼핑·카페·스냅 서브 후보.'},
+  {map:'nyc', id:'highline', n:'11', type:'spot', dates:['9/23'], time:'9/23 15:00', name:'High Line', lat:40.7480, lng:-74.0048, note:'SoHo 이후 북상 동선.'},
+  {map:'nyc', id:'vessel', n:'12', type:'spot', dates:['9/23'], time:'9/23 16:30', name:'Vessel / Hudson Yards', lat:40.7538, lng:-74.0021, note:'외관 위주로 짧게.'},
+  {map:'nyc', id:'bluenote', n:'F', type:'food', dates:['9/23'], time:'9/23 21:00', name:'Blue Note New York', lat:40.7308, lng:-74.0007, note:'재즈바 밤 일정. 공연 스케줄 확인 필수.', url:'https://www.bluenotejazz.com/nyc/'},
+  {map:'nyc', id:'harlem', n:'13', type:'optional', dates:['전체'], time:'선택', name:'Harlem', lat:40.8116, lng:-73.9465, note:'컨디션 좋을 때만 추가. 이번 최적안에서는 메인 제외.'},
+  {map:'nyc', id:'gallaghers', n:'F', type:'food', dates:['9/24'], time:'9/24 19:00', name:'Gallagher’s Steakhouse NYC', lat:40.7625, lng:-73.9836, note:'타임스퀘어/브로드웨이 근처 클래식 스테이크. 228 W 52nd Street.', url:'https://www.gallaghersnysteakhouse.com/location/gallaghers-nyc/'},
+  {map:'nyc', id:'jfk', n:'14', type:'airport', dates:['9/25'], time:'9/25 13:10', name:'JFK 국제공항', lat:40.6413, lng:-73.7781, note:'출국. 오전 일정은 넣지 않는 것을 추천.'},
+  {map:'nyc', id:'boston', n:'?', type:'optional', dates:['전체'], time:'선택', name:'Boston', lat:42.3601, lng:-71.0589, note:'넣는다면 9/23 대체 일정. 다만 뉴욕 6박이 아까워서 비추천.'},
+  {map:'nyc', id:'niagara', n:'X', type:'optional', dates:['전체'], time:'비추천', name:'Niagara Falls', lat:43.0962, lng:-79.0377, note:'밴프 자연을 이미 보므로 이번 신혼여행에서는 제외 권장.'}
+];
+
+const routes = [
+  {map:'banff', dates:['9/14'], color:'#2f855a', dashed:true, pts:[[51.1315,-114.0106],[51.1672,-115.5618]]},
+  {map:'banff', dates:['9/15'], color:'#2f855a', pts:[[51.1672,-115.5618],[51.4254,-116.1773],[51.4165,-116.2123],[51.3217,-116.1860],[51.1768,-115.5717],[51.1672,-115.5618]]},
+  {map:'banff', dates:['9/16'], color:'#2f855a', pts:[[51.1672,-115.5618],[51.2455,-115.8399],[51.1487,-115.5553],[51.1497,-115.5559],[51.1510,-115.5454],[51.1672,-115.5618]]},
+  {map:'banff', dates:['9/17'], color:'#c05621', pts:[[51.1672,-115.5618],[51.7173,-116.5151],[52.2203,-117.2247],[51.4165,-116.2123],[51.4164,-116.2125]]},
+  {map:'banff', dates:['9/18'], color:'#c53030', dashed:true, pts:[[51.4165,-116.2123],[51.0890,-115.3590],[51.1220,-114.0135]]},
+  {map:'banff', dates:['9/19'], color:'#c53030', dashed:true, pts:[[51.1220,-114.0135],[51.1315,-114.0106]]},
+  {map:'banff', dates:['전체'], color:'#718096', dashed:true, pts:[[52.2203,-117.2247],[52.8737,-118.0814]]},
+
+  {map:'nyc', dates:['9/19'], color:'#365b9d', dashed:true, pts:[[40.6895,-74.1745],[40.7647,-73.9764],[40.7580,-73.9855]]},
+  {map:'nyc', dates:['9/20'], color:'#365b9d', pts:[[40.7647,-73.9764],[40.7812,-73.9665],[40.7813,-73.9739],[40.7527,-73.9772],[40.7614,-73.9776],[40.7591,-73.9794],[40.7647,-73.9764]]},
+  {map:'nyc', dates:['9/21'], color:'#365b9d', pts:[[40.7647,-73.9764],[40.7064,-74.0094],[40.7194,-73.9976],[40.7033,-73.9881],[40.7030,-73.9910],[40.7647,-73.9764]]},
+  {map:'nyc', dates:['9/22'], color:'#365b9d', pts:[[40.7647,-73.9764],[40.7812,-73.9665],[40.7585,-73.9857],[40.7580,-73.9855],[40.7647,-73.9764]]},
+  {map:'nyc', dates:['9/23'], color:'#365b9d', pts:[[40.7647,-73.9764],[40.7263,-74.0002],[40.7240,-74.0000],[40.7480,-74.0048],[40.7538,-74.0021],[40.7308,-74.0007],[40.7647,-73.9764]]},
+  {map:'nyc', dates:['9/24'], color:'#365b9d', pts:[[40.7647,-73.9764],[40.7812,-73.9665],[40.7614,-73.9776],[40.7625,-73.9836],[40.7647,-73.9764]]},
+  {map:'nyc', dates:['9/25'], color:'#c53030', dashed:true, pts:[[40.7647,-73.9764],[40.6413,-73.7781]]},
+  {map:'nyc', dates:['전체'], color:'#718096', dashed:true, pts:[[40.7647,-73.9764],[42.3601,-71.0589]]},
+  {map:'nyc', dates:['전체'], color:'#718096', dashed:true, pts:[[40.7647,-73.9764],[43.0962,-79.0377]]}
+];
+
+const schedules = [
+  {date:'9/14', title:'캘거리 도착 → 밴프 입성', stay:'숙소: Fairmont Banff Springs', items:[['16:15','캘거리 YYC 도착, 입국/렌터카 픽업'],['18:00','밴프 이동'],['20:00','Fairmont Banff Springs 체크인'],['20:30','호텔 라운지/가벼운 저녁, 무리 금지']]},
+  {date:'9/15', title:'레이크루이스 / 모레인레이크 / 페어몬트', stay:'숙소: Fairmont Banff Springs', items:[['07:30','조식 후 Lake Louise Park & Ride 이동'],['09:00','Lake Louise 산책/카약 또는 호수 뷰'],['11:30','Fairmont Chateau Lake Louise 라운지/점심'],['14:00','Moraine Lake'],['17:30','밴프 복귀'],['19:00','The Bison 저녁']]},
+  {date:'9/16', title:'존스턴캐년 + 곤돌라 + 온천', stay:'숙소: Fairmont Banff Springs', items:[['09:30','Johnston Canyon 가벼운 트레일'],['12:30','밴프 다운타운 점심/카페'],['16:00','Banff Gondola'],['18:00','Sky Bistro 전망 디너'],['20:30','Banff Upper Hot Springs']]},
+  {date:'9/17', title:'아이스필드 파크웨이 / 설상차', stay:'숙소: Fairmont Chateau Lake Louise', items:[['07:30','밴프 출발'],['09:30','Bow Lake / Peyto Lake 전망 포인트'],['13:00','Columbia Icefield Adventure'],['17:30','Lake Louise 체크인'],['19:30','Fairview Bar & Restaurant 저녁']]},
+  {date:'9/18', title:'레이크루이스 아침 → 캘거리 공항', stay:'숙소: Calgary Airport Marriott In-Terminal', items:[['07:30','Lake Louise 아침 산책/사진'],['10:30','체크아웃'],['12:00','Canmore 점심/카페'],['15:30','캘거리 이동, 렌터카 반납'],['17:00','공항 호텔 체크인, 다음날 비행 준비']]},
+  {date:'9/19', title:'캘거리 → 뉴욕 도착', stay:'숙소: 1 Hotel Central Park', items:[['04:45','공항 체크인'],['06:45','Calgary 출발'],['13:23','Newark EWR 도착'],['15:30','호텔 이동/체크인'],['18:00','타임스퀘어 가볍게 산책'],['20:00','무리하지 않고 숙소 복귀']]},
+  {date:'9/20', title:'센트럴파크 러닝 + 박물관 + 전망대', stay:'숙소: 1 Hotel Central Park', items:[['07:30','센트럴파크 러닝'],['10:30','자연사박물관 AMNH'],['13:00','Grand Central Oyster Bar 점심'],['15:00','MoMA 또는 5번가/락펠러센터'],['18:30','Top of the Rock 노을 시간'],['20:30','미드타운 가벼운 저녁/휴식']]},
+  {date:'9/21', title:'월스트리트 + 차이나타운 + 덤보 스냅', stay:'숙소: 1 Hotel Central Park', items:[['07:30','센트럴파크 짧은 러닝'],['10:30','월스트리트/다운타운 산책'],['12:30','Jing Fong 점심'],['15:30','DUMBO / Brooklyn Bridge 스냅'],['18:30','Cecconi’s DUMBO 저녁']]},
+  {date:'9/22', title:'라이언킹 / 타임스퀘어', stay:'숙소: 1 Hotel Central Park', items:[['08:00','센트럴파크 러닝'],['10:30','늦은 조식/휴식'],['14:00','쇼핑/카페, 낮 일정 가볍게'],['19:00','The Lion King 관람'],['21:45','타임스퀘어 야경']]},
+  {date:'9/23', title:'SoHo + High Line + 재즈바', stay:'숙소: 1 Hotel Central Park', items:[['08:00','센트럴파크 러닝'],['10:30','Sadelle’s 브런치/베이글'],['12:00','SoHo 쇼핑/카페'],['15:00','High Line 산책'],['16:30','Vessel / Hudson Yards'],['21:00','Blue Note 재즈바']]},
+  {date:'9/24', title:'마지막 뉴욕 데이 + 스테이크', stay:'숙소: 1 Hotel Central Park', items:[['08:00','센트럴파크 마지막 러닝'],['10:30','못 간 박물관/쇼핑/선물'],['15:00','짐 정리 & 휴식'],['19:00','Gallagher’s Steakhouse NYC 마지막 저녁'],['21:30','타임스퀘어/미드타운 야경 후 복귀']]},
+  {date:'9/25', title:'JFK 출국', stay:'출국일', items:[['08:30','체크아웃 준비'],['09:30','JFK 이동'],['10:30','공항 도착 목표'],['13:10','JFK → 부산 출발']]}
+];
+
+let selected = '전체';
+const maps = {
+  banff: L.map('banffMap', {scrollWheelZoom:false}).setView([51.75,-116.1], 8),
+  nyc: L.map('nycMap', {scrollWheelZoom:false}).setView([40.76,-73.98], 11)
+};
+Object.values(maps).forEach(map => L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; OpenStreetMap contributors'}).addTo(map));
+const layers = {banff:L.layerGroup().addTo(maps.banff), nyc:L.layerGroup().addTo(maps.nyc)};
+
+function markerIcon(p){
+  return L.divIcon({className:'', html:`<div class="marker ${TYPE_CLASS[p.type]}">${p.n}</div>`, iconSize:[27,27], iconAnchor:[13,13], popupAnchor:[0,-13]});
+}
+function includeByDate(obj){ return selected==='전체' || obj.dates.includes(selected) || obj.dates.includes('전체'); }
+function popup(p){
+  const link = p.url ? `<br><a href="${p.url}" target="_blank">공식/예약 페이지</a>` : '';
+  return `<div class="popup-title">${p.name}</div><div class="popup-type">${TYPE_LABEL[p.type]}</div><div class="popup-time">${p.time}</div><div>${p.note || ''}</div>${link}`;
+}
+function renderMaps(){
+  layers.banff.clearLayers(); layers.nyc.clearLayers();
+  ['banff','nyc'].forEach(key=>{
+    routes.filter(r=>r.map===key && includeByDate(r)).forEach(r=>{
+      L.polyline(r.pts, {color:r.color, weight:4, opacity:.85, dashArray:r.dashed?'8,8':null}).addTo(layers[key]);
+    });
+    points.filter(p=>p.map===key && includeByDate(p)).forEach(p=>{
+      L.marker([p.lat,p.lng], {icon:markerIcon(p)}).bindPopup(popup(p)).addTo(layers[key]);
+    });
+  });
+  if(selected==='전체'){
+    maps.banff.fitBounds([[50.95,-118.3],[52.95,-113.8]], {padding:[10,10]});
+    maps.nyc.fitBounds([[40.4,-79.4],[43.3,-70.9]], {padding:[10,10]});
+  }else{
+    ['banff','nyc'].forEach(key=>{
+      const pts = points.filter(p=>p.map===key && includeByDate(p) && !p.dates.includes('전체')).map(p=>[p.lat,p.lng]);
+      if(pts.length>1) maps[key].fitBounds(pts, {padding:[50,50], maxZoom:12});
+    });
+  }
+}
+function renderControls(){
+  const el=document.getElementById('dayControls');
+  el.innerHTML='';
+  DAYS.forEach(d=>{
+    const b=document.createElement('button');
+    b.className='daybtn'+(d===selected?' active':'');
+    b.textContent=d;
+    b.onclick=()=>{ selected=d; renderControls(); renderMaps(); renderCards(); };
+    el.appendChild(b);
+  });
+}
+function renderCards(){
+  const el=document.getElementById('itineraryCards');
+  el.innerHTML='';
+  schedules.forEach(s=>{
+    if(selected!=='전체' && selected!==s.date) return;
+    const div=document.createElement('div');
+    div.className='day-card'+(selected===s.date?' active':'');
+    div.innerHTML=`<h3>${s.date} · ${s.title}</h3><div class="stay">${s.stay}</div><ul class="timeline">${s.items.map(i=>`<li><span class="time">${i[0]}</span><span>${i[1]}</span></li>`).join('')}</ul>`;
+    el.appendChild(div);
+  });
+}
+renderControls(); renderMaps(); renderCards();
+setTimeout(()=>{ maps.banff.invalidateSize(); maps.nyc.invalidateSize(); renderMaps(); }, 300);
+</script>
+</body>
+</html>
